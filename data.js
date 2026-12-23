@@ -153,14 +153,6 @@ window.MOMMA_EVA_PHOTOS = [
     "sortKey": "2021-07-17"
   },
   {
-    "id": 20,
-    "src": "photos/eva_020.jpg",
-    "thumb": "thumbs/eva_020.jpg",
-    "year": 2021,
-    "date": "Oct 11, 2021",
-    "sortKey": "2021-10-11"
-  },
-  {
     "id": 21,
     "src": "photos/eva_021.jpg",
     "thumb": "thumbs/eva_021.jpg",
