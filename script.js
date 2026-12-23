@@ -986,6 +986,50 @@ I love rubs on my own belly
 (Mama) Chase it, Chase it, Chase it
 (The box) Shred it, shred it, shred it
 (Pieces) Pfffttt it aside`
+    },
+    {
+      num: "08",
+      title: "Meowtown Philly",
+      parody: 'Boyz II Men — "Motownphilly"',
+      midiKey: "08_motownphilly",
+      leadWave: "square",
+      bassWave: "triangle",
+      lyrics: `Posh little shits, Posh little shits
+Posh little shits, Posh little shits
+
+Meowtonphilly’s back again
+Doin’ a little biscuit makin’
+Posh little shits going off
+Super swoft, warm belly
+
+It’s a slinky chicken now
+Spaceship chewin’
+Posh little shits, Mama, Dori
+The tuxedo kitties
+
+Never skipped a meal, Mama
+While waiting on snax thirty
+Jet black beans, plenty of naps
+And all the flower cookies I can eat
+
+Back outside Mama dreamed about it everyday
+Dori has her Mama,
+Or Mama hisses away
+Then Mama started being a wild kitty
+The grass still feels icky
+So they take turns under the mower,
+Poshin’ it up just for you.
+
+So we started a group and here we are
+Pewpew’n' it just for you
+
+Posh little shits, Posh little shits
+Posh little shits, Posh little shits
+
+Meowtonphilly’s back again
+Doin’ a little biscuit makin’
+Posh little shits going off
+Super swoft, warm belly`
     }
   ];
 
@@ -996,6 +1040,20 @@ I love rubs on my own belly
 
   function midiToHz(midi) {
     return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function updatePlayButtonState() {
+    const cur = MIXTAPE_TRACKS[currentTrackIdx];
+    const playBtn = document.getElementById("wa-play");
+    const hasAudio = Boolean(cur.midiKey && CHIPTUNES[cur.midiKey]);
+    playBtn.disabled = !hasAudio;
+    if (!hasAudio) {
+      playBtn.textContent = "🔇 No 8-Bit Loop Yet";
+    } else if (mixtapeTimer) {
+      playBtn.textContent = "⏹ Stop";
+    } else {
+      playBtn.textContent = "▶ Play 8-Bit Loop";
+    }
   }
 
   function stopMixtapeLoop() {
@@ -1009,7 +1067,7 @@ I love rubs on my own belly
     }
     activeMidiNodes = [];
     document.getElementById("winamp-eq").classList.remove("playing");
-    document.getElementById("wa-play").textContent = "▶ Play 8-Bit Loop";
+    updatePlayButtonState();
     if (!midiPlaying) document.getElementById("tray-sound").textContent = "🔇";
   }
 
@@ -1055,40 +1113,14 @@ I love rubs on my own belly
     const ctx = getAudioCtx();
     if (!ctx) return;
     const track = MIXTAPE_TRACKS[currentTrackIdx];
+    if (!track.midiKey || !CHIPTUNES[track.midiKey]) {
+      updatePlayButtonState();
+      return;
+    }
     document.getElementById("winamp-eq").classList.add("playing");
     document.getElementById("wa-play").textContent = "⏹ Stop";
     document.getElementById("tray-sound").textContent = "🔊";
-
-    // Use real transcribed MIDI loop if available
-    if (track.midiKey && CHIPTUNES[track.midiKey]) {
-      scheduleMidiPass(ctx, track, CHIPTUNES[track.midiKey]);
-      return;
-    }
-
-    // Fallback step sequencer (for tracks without local MP3 yet)
-    mixtapeStep = 0;
-    const tick = () => {
-      const i = mixtapeStep % track.lead.length;
-      const leadNote = track.lead[i];
-      const bassNote = track.bass[i];
-      const drumHit = track.drums[i];
-      const dur = (track.stepMs / 1000) * 0.92;
-
-      if (leadNote && NOTE_HZ[leadNote]) {
-        playNote(NOTE_HZ[leadNote], dur, track.leadWave, 0.055, 0);
-      }
-      if (bassNote && NOTE_HZ[bassNote]) {
-        playNote(NOTE_HZ[bassNote], dur * 1.15, track.bassWave, 0.075, 0);
-      }
-      if (drumHit === "K") playKick(ctx);
-      else if (drumHit === "S") playSnare(ctx);
-      else if (drumHit === "H") playHat(ctx);
-
-      mixtapeStep++;
-    };
-
-    tick();
-    mixtapeTimer = setInterval(tick, track.stepMs);
+    scheduleMidiPass(ctx, track, CHIPTUNES[track.midiKey]);
   }
 
   function renderMixtape() {
@@ -1117,6 +1149,7 @@ I love rubs on my own belly
     document.getElementById("lyrics-parody").textContent = `Parody of ${cur.parody}`;
     document.getElementById("lyrics-sheet").textContent = cur.lyrics;
     document.getElementById("mixtape-status").textContent = `Track ${currentTrackIdx + 1} of ${MIXTAPE_TRACKS.length} — ${cur.title}`;
+    updatePlayButtonState();
   }
 
   document.getElementById("wa-play").addEventListener("click", () => {
