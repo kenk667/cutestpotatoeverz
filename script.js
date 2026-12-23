@@ -649,6 +649,25 @@
     return src;
   }
 
+  function playCrash(ctx, atTime) {
+    const now = atTime ?? ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 3800;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.46);
+    return src;
+  }
+
   // Note name -> Hz lookup
   const NOTE_HZ = {
     D2: 73.42, E2: 82.41, F2: 87.31, Fs2: 92.50, G2: 98.00, Gs2: 103.83, A2: 110.00, Bb2: 116.54, B2: 123.47,
@@ -1022,6 +1041,50 @@ I love rubs on my own belly
 (Mama) Chase it, Chase it, Chase it
 (The box) Shred it, shred it, shred it
 (Pieces) Pfffttt it aside`
+    },
+    {
+      num: "08",
+      title: "Meowtown Philly",
+      parody: 'Boyz II Men — "Motownphilly"',
+      midiKey: "08_motownphilly",
+      leadWave: "square",
+      bassWave: "triangle",
+      lyrics: `Posh little shits, Posh little shits
+Posh little shits, Posh little shits
+
+Meowtonphilly’s back again
+Doin’ a little biscuit makin’
+Posh little shits going off
+Super swoft, warm belly
+
+It’s a slinky chicken now
+Spaceship chewin’
+Posh little shits, Mama, Dori
+The tuxedo kitties
+
+Never skipped a meal, Mama
+While waiting on snax thirty
+Jet black beans, plenty of naps
+And all the flower cookies I can eat
+
+Back outside Mama dreamed about it everyday
+Dori has her Mama,
+Or Mama hisses away
+Then Mama started being a wild kitty
+The grass still feels icky
+So they take turns under the mower,
+Poshin’ it up just for you.
+
+So we started a group and here we are
+Pewpew’n' it just for you
+
+Posh little shits, Posh little shits
+Posh little shits, Posh little shits
+
+Meowtonphilly’s back again
+Doin’ a little biscuit makin’
+Posh little shits going off
+Super swoft, warm belly`
     }
   ];
 
@@ -1093,6 +1156,7 @@ I love rubs on my own belly
       else if (hit === "G") node = playGhostSnare(ctx, startBase + offset);
       else if (hit === "H") node = playHat(ctx, startBase + offset);
       else if (hit === "O") node = playOpenHat(ctx, startBase + offset);
+      else if (hit === "C") node = playCrash(ctx, startBase + offset);
       if (node) activeMidiNodes.push(node);
     }
 
