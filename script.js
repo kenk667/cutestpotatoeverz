@@ -1085,6 +1085,49 @@ Meowtonphilly’s back again
 Doin’ a little biscuit makin’
 Posh little shits going off
 Super swoft, warm belly`
+    },
+    {
+      num: "09",
+      title: "Pewpewed Love",
+      parody: 'Soft Cell — "Tainted Love"',
+      midiKey: "09_tainted",
+      leadWave: "square",
+      bassWave: "triangle",
+      lyrics: `[Verse 1]
+Sometimes I feel I've got to
+zoom away I've got to
+scoot away
+From the pets you give onto my chinny
+The belly I bare
+Seems to go nowhere
+And I've lost my seat
+For I meow and zoom, I can't sleep at night
+
+[Chorus]
+Once I meow to you (I meow)
+Now, I'll pew pew you
+This muted meow I've given
+I give you all a kitty could give you
+Take my meows and some pew-pews too
+Oh, muted meow
+Muted meow
+
+[Bridge]
+Don't stop petting, please
+I cannot stand the way you tease
+I love you, you want my belly so
+Now, I'm gonna claw then go
+
+[Chorus]
+Tainted love, oh, tainted love, oh
+Tainted love, oh, tainted love, oh
+
+[Outro]
+Pet me, baby, muted meow
+Pet me, baby, muted meow
+Muted meow, oh
+Muted meow, oh
+Muted meow`
     }
   ];
 
