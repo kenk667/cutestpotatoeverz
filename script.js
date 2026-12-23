@@ -561,53 +561,56 @@
     return buf;
   }
 
-  function playKick(ctx) {
-    const now = ctx.currentTime;
+  function playKick(ctx, atTime) {
+    const now = atTime ?? ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.setValueAtTime(145, now);
     osc.frequency.exponentialRampToValueAtTime(38, now + 0.11);
-    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.setValueAtTime(0.22, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.14);
+    return osc;
   }
 
-  function playSnare(ctx) {
-    const now = ctx.currentTime;
+  function playSnare(ctx, atTime) {
+    const now = atTime ?? ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = getNoiseBuffer(ctx);
     const filter = ctx.createBiquadFilter();
     filter.type = "highpass";
     filter.frequency.value = 1100;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.setValueAtTime(0.11, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
     src.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
     src.start(now);
     src.stop(now + 0.13);
+    return src;
   }
 
-  function playHat(ctx) {
-    const now = ctx.currentTime;
+  function playHat(ctx, atTime) {
+    const now = atTime ?? ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = getNoiseBuffer(ctx);
     const filter = ctx.createBiquadFilter();
     filter.type = "highpass";
     filter.frequency.value = 6000;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.035, now);
+    gain.gain.setValueAtTime(0.04, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
     src.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
     src.start(now);
     src.stop(now + 0.045);
+    return src;
   }
 
   // Note name -> Hz lookup
@@ -1013,14 +1016,14 @@ I love rubs on my own belly
   function scheduleMidiPass(ctx, track, clip) {
     const startBase = ctx.currentTime + 0.05;
     activeMidiNodes = [];
-    for (const [offset, dur, pitch, vel] of clip.notes) {
+    for (const [offset, dur, pitch, vel] of (clip.notes || [])) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       const isBass = pitch < 55;
       osc.type = isBass ? (track.bassWave || "triangle") : (track.leadWave || "square");
       osc.frequency.setValueAtTime(midiToHz(pitch), startBase + offset);
 
-      const peak = Math.min(0.11, (isBass ? 0.11 : 0.055) * (0.5 + vel));
+      const peak = Math.min(0.13, (isBass ? 0.13 : 0.06) * (0.5 + vel));
       const playDur = Math.max(0.05, Math.min(dur, 1.4));
       gain.gain.setValueAtTime(0.0001, startBase + offset);
       gain.gain.linearRampToValueAtTime(peak, startBase + offset + 0.012);
@@ -1031,6 +1034,14 @@ I love rubs on my own belly
       osc.start(startBase + offset);
       osc.stop(startBase + offset + playDur + 0.02);
       activeMidiNodes.push(osc);
+    }
+
+    for (const [offset, hit] of (clip.drums || [])) {
+      let node = null;
+      if (hit === "K") node = playKick(ctx, startBase + offset);
+      else if (hit === "S") node = playSnare(ctx, startBase + offset);
+      else if (hit === "H") node = playHat(ctx, startBase + offset);
+      if (node) activeMidiNodes.push(node);
     }
 
     mixtapeTimer = setTimeout(() => {
