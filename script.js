@@ -619,16 +619,15 @@
   };
 
   // ===== 90s WINAMP LYRIC MIXTAPE =====
+  const CHIPTUNES = window.MOMMA_CHIPTUNES || {};
   const MIXTAPE_TRACKS = [
     {
       num: "01",
       title: "Mommatage",
       parody: 'Beastie Boys — "Sabotage"',
-      searchQuery: "Beastie Boys Sabotage instrumental",
-      // 168 BPM eighth-note grid: driving F#m Sabotage bass + siren/stab lead + punk drums
-      stepMs: 178,
+      midiKey: "01_sabotage",
       leadWave: "sawtooth",
-      bassWave: "sawtooth",
+      bassWave: "triangle",
       lead: [
         "Fs4", 0, "Fs4", 0, "A4", "B4", "Fs4", 0,
         "E4", 0, "Fs4", 0, "Cs5", "B4", "A4", 0,
@@ -669,9 +668,7 @@ I'm trying to tell you now, it's mommatage!`
       num: "02",
       title: "Momma Eva Dance",
       parody: 'Digital Underground — "The Humpty Dance"',
-      searchQuery: "Digital Underground The Humpty Dance instrumental",
-      // ~104 BPM 16th-note funk groove + "The Humpty Dance is your chance to do the hump" chorus hook
-      stepMs: 145,
+      midiKey: "02_humpty",
       leadWave: "square",
       bassWave: "triangle",
       lead: [
@@ -740,9 +737,7 @@ Do the Sassy Sass, do the Sassy sass`
       num: "03",
       title: "Stairway to Crunchies",
       parody: 'Led Zeppelin — "Stairway to Heaven"',
-      searchQuery: "Led Zeppelin Stairway to Heaven instrumental",
-      // Iconic Am -> E+/G# -> C/G -> D/F# -> Fmaj7 -> G -> Am arpeggio!
-      stepMs: 280,
+      midiKey: "03_stairway",
       leadWave: "triangle",
       bassWave: "triangle",
       lead: [
@@ -846,11 +841,9 @@ Momma`
       num: "05",
       title: "Enter Mommaland",
       parody: 'Metallica — "Enter Sandman"',
-      searchQuery: "Metallica Enter Sandman instrumental",
-      // Unmistakable Enter Sandman riff (E -> E3 -> G3 -> Bb2 -> A2) + chorus ("Exit light! Enter night!")
-      stepMs: 225,
-      leadWave: "sawtooth",
-      bassWave: "sawtooth",
+      midiKey: "05_sandman",
+      leadWave: "square",
+      bassWave: "triangle",
       lead: [
         "E3", 0, "E4", "G4", "Bb3", "A3", 0, "E3",
         "E3", 0, "E4", "G4", "Bb3", "A3", 0, 0,
@@ -899,9 +892,7 @@ We're off to meowy-meow land`
       num: "06",
       title: "Momma Eva Gonna Knock You Out",
       parody: 'LL Cool J — "Mama Said Knock You Out"',
-      searchQuery: "LL Cool J Mama Said Knock You Out instrumental",
-      // 102 BPM heavy boom-bap break + "I'm gonna knock you out! Mama said knock you out!" chorus hook
-      stepMs: 147,
+      midiKey: "06_knockout",
       leadWave: "square",
       bassWave: "triangle",
       lead: [
@@ -943,15 +934,53 @@ Mama said knock you out (Huuh)`
   let currentTrackIdx = 0;
   let mixtapeTimer = null;
   let mixtapeStep = 0;
+  let activeMidiNodes = [];
+
+  function midiToHz(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
 
   function stopMixtapeLoop() {
     if (mixtapeTimer) {
       clearInterval(mixtapeTimer);
+      clearTimeout(mixtapeTimer);
       mixtapeTimer = null;
     }
+    for (const node of activeMidiNodes) {
+      try { node.stop(); } catch {}
+    }
+    activeMidiNodes = [];
     document.getElementById("winamp-eq").classList.remove("playing");
     document.getElementById("wa-play").textContent = "▶ Play 8-Bit Loop";
     if (!midiPlaying) document.getElementById("tray-sound").textContent = "🔇";
+  }
+
+  function scheduleMidiPass(ctx, track, clip) {
+    const startBase = ctx.currentTime + 0.05;
+    activeMidiNodes = [];
+    for (const [offset, dur, pitch, vel] of clip.notes) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const isBass = pitch < 55;
+      osc.type = isBass ? (track.bassWave || "triangle") : (track.leadWave || "square");
+      osc.frequency.setValueAtTime(midiToHz(pitch), startBase + offset);
+
+      const peak = Math.min(0.11, (isBass ? 0.11 : 0.055) * (0.5 + vel));
+      const playDur = Math.max(0.05, Math.min(dur, 1.4));
+      gain.gain.setValueAtTime(0.0001, startBase + offset);
+      gain.gain.linearRampToValueAtTime(peak, startBase + offset + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startBase + offset + playDur);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startBase + offset);
+      osc.stop(startBase + offset + playDur + 0.02);
+      activeMidiNodes.push(osc);
+    }
+
+    mixtapeTimer = setTimeout(() => {
+      if (mixtapeTimer) scheduleMidiPass(ctx, track, clip);
+    }, clip.duration * 1000);
   }
 
   function startMixtapeLoop() {
@@ -960,11 +989,18 @@ Mama said knock you out (Huuh)`
     const ctx = getAudioCtx();
     if (!ctx) return;
     const track = MIXTAPE_TRACKS[currentTrackIdx];
-    mixtapeStep = 0;
     document.getElementById("winamp-eq").classList.add("playing");
     document.getElementById("wa-play").textContent = "⏹ Stop";
     document.getElementById("tray-sound").textContent = "🔊";
 
+    // Use real transcribed MIDI loop if available
+    if (track.midiKey && CHIPTUNES[track.midiKey]) {
+      scheduleMidiPass(ctx, track, CHIPTUNES[track.midiKey]);
+      return;
+    }
+
+    // Fallback step sequencer (for tracks without local MP3 yet)
+    mixtapeStep = 0;
     const tick = () => {
       const i = mixtapeStep % track.lead.length;
       const leadNote = track.lead[i];
