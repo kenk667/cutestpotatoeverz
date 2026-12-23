@@ -788,11 +788,9 @@ Oo, it makes Dori meep meep`
       num: "04",
       title: "Momma",
       parody: 'Danzig — "Mother"',
-      searchQuery: "Danzig Mother instrumental",
-      // Iconic B minor Mother chorus riff (Bm -> G -> A -> Bm) + "Momma! Tell your babies..." melody
-      stepMs: 245,
+      midiKey: "04_mother",
       leadWave: "square",
-      bassWave: "sawtooth",
+      bassWave: "triangle",
       lead: [
         "Fs4", "D4", 0, 0, 0, 0, 0, 0,
         "B4", "A4", "Fs4", "E4", "D4", "E4", "Fs4", 0,
