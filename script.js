@@ -986,50 +986,6 @@ I love rubs on my own belly
 (Mama) Chase it, Chase it, Chase it
 (The box) Shred it, shred it, shred it
 (Pieces) Pfffttt it aside`
-    },
-    {
-      num: "08",
-      title: "Meowtown Philly",
-      parody: 'Boyz II Men — "Motownphilly"',
-      midiKey: "08_motownphilly",
-      leadWave: "square",
-      bassWave: "triangle",
-      lyrics: `Posh little shits, Posh little shits
-Posh little shits, Posh little shits
-
-Meowtonphilly’s back again
-Doin’ a little biscuit makin’
-Posh little shits going off
-Super swoft, warm belly
-
-It’s a slinky chicken now
-Spaceship chewin’
-Posh little shits, Mama, Dori
-The tuxedo kitties
-
-Never skipped a meal, Mama
-While waiting on snax thirty
-Jet black beans, plenty of naps
-And all the flower cookies I can eat
-
-Back outside Mama dreamed about it everyday
-Dori has her Mama,
-Or Mama hisses away
-Then Mama started being a wild kitty
-The grass still feels icky
-So they take turns under the mower,
-Poshin’ it up just for you.
-
-So we started a group and here we are
-Pewpew’n' it just for you
-
-Posh little shits, Posh little shits
-Posh little shits, Posh little shits
-
-Meowtonphilly’s back again
-Doin’ a little biscuit makin’
-Posh little shits going off
-Super swoft, warm belly`
     }
   ];
 
