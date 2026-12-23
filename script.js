@@ -926,6 +926,63 @@ I'm gonna knock you out (Huuh)
 Mama said knock you out (Huuh)
 I'm gonna knock you out (Huuh)
 Mama said knock you out (Huuh)`
+    },
+    {
+      num: "07",
+      title: "Me-ow Summer",
+      parody: 'Deftones — "My Own Summer"',
+      midiKey: "07_summer",
+      leadWave: "sawtooth",
+      bassWave: "triangle",
+      lyrics: `Hey you, big snax
+Tell me when I’m drooling
+(Meow)
+
+[Verse 2]
+Hey you, big box
+Guide me where to chew
+'Cause I'm through when my teefs
+Hits the box and it's snack time
+(Crunchies)
+
+[Chorus]
+(Snax) drool it, drool it, drool it
+(Mama) Chase it, Chase it, Chase it
+(The box) Shred it, shred it, shred it
+(Pieces) Pfffttt it aside
+
+[Post-Chorus]
+I think Mama is moving her tongue
+There's no way that fits in her little mouth
+I love rubs on my own belly
+
+[Verse 3]
+The beans are a tool
+A footy, a cute one
+See, I try and eat up
+Mama’s snax, but I’m pew-pewed
+(Cloud)
+
+[Chorus]
+(Snax) drool it, drool it, drool it
+(Mama) Chase it, Chase it, Chase it
+(The box) Shred it, shred it, shred it
+(Pieces) Pfffttt it aside
+(Snax) drool it, drool it, drool it
+(Mama) Chase it, Chase it, Chase it
+(The box) Shred it, shred it, shred it
+(Pieces) Pfffttt it aside
+
+[Post-Chorus]
+I think Mama is moving her tongue
+There's no way that fits in her little mouth
+I love rubs on my own belly
+
+[Outro]
+(Snax) drool it, drool it, drool it
+(Mama) Chase it, Chase it, Chase it
+(The box) Shred it, shred it, shred it
+(Pieces) Pfffttt it aside`
     }
   ];
 
