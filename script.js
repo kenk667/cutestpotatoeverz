@@ -585,13 +585,31 @@
     filter.type = "highpass";
     filter.frequency.value = 1100;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.11, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
     src.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
     src.start(now);
-    src.stop(now + 0.13);
+    src.stop(now + 0.14);
+    return src;
+  }
+
+  function playGhostSnare(ctx, atTime) {
+    const now = atTime ?? ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 1600;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.042, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.07);
     return src;
   }
 
@@ -1072,6 +1090,7 @@ I love rubs on my own belly
       let node = null;
       if (hit === "K") node = playKick(ctx, startBase + offset);
       else if (hit === "S") node = playSnare(ctx, startBase + offset);
+      else if (hit === "G") node = playGhostSnare(ctx, startBase + offset);
       else if (hit === "H") node = playHat(ctx, startBase + offset);
       else if (hit === "O") node = playOpenHat(ctx, startBase + offset);
       if (node) activeMidiNodes.push(node);
