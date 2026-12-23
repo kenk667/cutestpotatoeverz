@@ -1127,46 +1127,94 @@ Super swoft, warm belly`
   }
 
   function scheduleMidiPass(ctx, track, clip) {
-    const startBase = ctx.currentTime + 0.05;
+    const notes = clip.notes || [];
+    const drums = clip.drums || [];
+    const dur = clip.duration;
+    let loopStart = ctx.currentTime + 0.05;
+    let noteCursor = 0;
+    let drumCursor = 0;
+    const LOOKAHEAD = 0.6;
     activeMidiNodes = [];
-    for (const note of (clip.notes || [])) {
-      const [offset, dur, pitch, vel, bendTo] = note;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const isBass = pitch < 58;
-      osc.type = isBass ? (track.bassWave || "triangle") : (track.leadWave || "square");
-      osc.frequency.setValueAtTime(midiToHz(pitch), startBase + offset);
-      const playDur = Math.max(0.05, Math.min(dur, 2.0));
-      if (bendTo) {
-        osc.frequency.linearRampToValueAtTime(midiToHz(bendTo), startBase + offset + playDur * 0.85);
+
+    const pump = () => {
+      if (!mixtapeTimer) return;
+      const now = ctx.currentTime;
+      const horizon = now + LOOKAHEAD;
+
+      // Wrap around to next loop cleanly when we reach the end
+      while (loopStart + dur <= horizon) {
+        // Flush any remaining events in current pass
+        while (noteCursor < notes.length) {
+          scheduleSingleNote(ctx, track, notes[noteCursor++], loopStart);
+        }
+        while (drumCursor < drums.length) {
+          scheduleSingleDrum(ctx, drums[drumCursor++], loopStart);
+        }
+        loopStart += dur;
+        noteCursor = 0;
+        drumCursor = 0;
       }
 
-      const peak = Math.min(0.14, (isBass ? 0.14 : 0.065) * (0.5 + vel));
-      gain.gain.setValueAtTime(0.0001, startBase + offset);
-      gain.gain.linearRampToValueAtTime(peak, startBase + offset + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startBase + offset + playDur);
+      while (noteCursor < notes.length && loopStart + notes[noteCursor][0] <= horizon) {
+        scheduleSingleNote(ctx, track, notes[noteCursor++], loopStart);
+      }
+      while (drumCursor < drums.length && loopStart + drums[drumCursor][0] <= horizon) {
+        scheduleSingleDrum(ctx, drums[drumCursor++], loopStart);
+      }
+    };
 
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(startBase + offset);
-      osc.stop(startBase + offset + playDur + 0.02);
-      activeMidiNodes.push(osc);
+    mixtapeTimer = setInterval(pump, 150);
+    pump();
+  }
+
+  function scheduleSingleNote(ctx, track, note, baseTime) {
+    const [offset, dur, pitch, vel, bendTo] = note;
+    const t = baseTime + offset;
+    if (t < ctx.currentTime - 0.05) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const isBass = pitch < 58;
+    osc.type = isBass ? (track.bassWave || "triangle") : (track.leadWave || "square");
+    osc.frequency.setValueAtTime(midiToHz(pitch), t);
+    const playDur = Math.max(0.05, Math.min(dur, 2.0));
+    if (bendTo) {
+      osc.frequency.linearRampToValueAtTime(midiToHz(bendTo), t + playDur * 0.85);
     }
 
-    for (const [offset, hit] of (clip.drums || [])) {
-      let node = null;
-      if (hit === "K") node = playKick(ctx, startBase + offset);
-      else if (hit === "S") node = playSnare(ctx, startBase + offset);
-      else if (hit === "G") node = playGhostSnare(ctx, startBase + offset);
-      else if (hit === "H") node = playHat(ctx, startBase + offset);
-      else if (hit === "O") node = playOpenHat(ctx, startBase + offset);
-      else if (hit === "C") node = playCrash(ctx, startBase + offset);
-      if (node) activeMidiNodes.push(node);
-    }
+    const peak = Math.min(0.14, (isBass ? 0.14 : 0.065) * (0.5 + vel));
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(peak, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + playDur);
 
-    mixtapeTimer = setTimeout(() => {
-      if (mixtapeTimer) scheduleMidiPass(ctx, track, clip);
-    }, clip.duration * 1000);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + playDur + 0.02);
+    osc.onended = () => {
+      const idx = activeMidiNodes.indexOf(osc);
+      if (idx !== -1) activeMidiNodes.splice(idx, 1);
+    };
+    activeMidiNodes.push(osc);
+  }
+
+  function scheduleSingleDrum(ctx, drum, baseTime) {
+    const [offset, hit] = drum;
+    const t = baseTime + offset;
+    if (t < ctx.currentTime - 0.05) return;
+    let node = null;
+    if (hit === "K") node = playKick(ctx, t);
+    else if (hit === "S") node = playSnare(ctx, t);
+    else if (hit === "G") node = playGhostSnare(ctx, t);
+    else if (hit === "H") node = playHat(ctx, t);
+    else if (hit === "O") node = playOpenHat(ctx, t);
+    else if (hit === "C") node = playCrash(ctx, t);
+    if (node) {
+      node.onended = () => {
+        const idx = activeMidiNodes.indexOf(node);
+        if (idx !== -1) activeMidiNodes.splice(idx, 1);
+      };
+      activeMidiNodes.push(node);
+    }
   }
 
   function startMixtapeLoop() {
