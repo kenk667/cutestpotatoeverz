@@ -1,0 +1,808 @@
+/* =========================================================
+   MOMMA EVA'S 90s RETRO INTERACTIVE ENGINE
+   ========================================================= */
+
+(function () {
+  const ALL_PHOTOS = window.MOMMA_EVA_PHOTOS || [];
+
+  // Featured curated shots of Momma
+  const FEATURED_SHOTS = [
+    { id: 76, caption: '"Posh Tuxedo Couch Lounging" — Jun 17, 2026' },
+    { id: 29, caption: '"Sunbeam Deck Turkey" — May 28, 2024' },
+    { id: 14, caption: '"Majestic Rug Belly-Flop" — May 20, 2021' },
+    { id: 86, caption: '"Official Porch Pumpkin Guardian" — Nov 23, 2026' },
+    { id: 1,  caption: '"Throwback Belly Stretch" — Sep 25, 2020' },
+    { id: 57, caption: '"Cozy Cat-Bed Royalty" — Nov 7, 2025' }
+  ];
+
+  let featuredIndex = 0;
+  let currentYear = "ALL";
+  let newestFirst = true;
+  let filteredPhotos = [];
+  let viewerIndex = 0;
+  let slideshowTimer = null;
+
+  // ===== RETRO 8-BIT WEB AUDIO SYNTH =====
+  let audioCtx = null;
+  let midiTimer = null;
+  let midiPlaying = false;
+
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playNote(freq, duration, type = "square", volume = 0.06, delay = 0) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(ctx.currentTime + delay);
+    osc.stop(ctx.currentTime + delay + duration);
+  }
+
+  function playMeowChime() {
+    playNote(523.25, 0.09, "triangle", 0.08, 0);
+    playNote(659.25, 0.09, "triangle", 0.08, 0.07);
+    playNote(783.99, 0.16, "triangle", 0.09, 0.14);
+  }
+
+  // Cheerful 90s chiptune cat melody loop
+  const MIDI_NOTES = [
+    523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33,
+    523.25, 587.33, 659.25, 783.99, 659.25, 0, 523.25, 0
+  ];
+  let midiStep = 0;
+
+  function toggleMidi() {
+    const btn = document.getElementById("btn-midi");
+    const tray = document.getElementById("tray-sound");
+    if (midiPlaying) {
+      clearInterval(midiTimer);
+      midiTimer = null;
+      midiPlaying = false;
+      btn.textContent = "♪ MIDI: OFF";
+      tray.textContent = "🔇";
+    } else {
+      getAudioCtx();
+      midiPlaying = true;
+      btn.textContent = "♪ MIDI: ON";
+      tray.textContent = "🔊";
+      midiTimer = setInterval(() => {
+        const freq = MIDI_NOTES[midiStep % MIDI_NOTES.length];
+        if (freq > 0) playNote(freq, 0.18, "square", 0.035, 0);
+        midiStep++;
+      }, 220);
+    }
+  }
+
+  // ===== THEME SWITCHER =====
+  const THEMES = [
+    { cls: "theme-space", label: "🎨 BG: Space" },
+    { cls: "theme-win95", label: "🎨 BG: Win95 Teal" },
+    { cls: "theme-geocities", label: "🎨 BG: GeoCities" }
+  ];
+  let themeIdx = 0;
+
+  function cycleTheme() {
+    document.body.classList.remove(THEMES[themeIdx].cls);
+    themeIdx = (themeIdx + 1) % THEMES.length;
+    document.body.classList.add(THEMES[themeIdx].cls);
+    document.getElementById("btn-theme").textContent = THEMES[themeIdx].label;
+  }
+
+  // ===== SPARKLE CURSOR TRAIL =====
+  let sparklesOn = true;
+  let lastSparkleTime = 0;
+  const SPARKLE_CHARS = ["★", "✦", "♥", "🐾", "✧", "⋆"];
+  const SPARKLE_COLORS = ["#ffff00", "#00ffff", "#ff66ff", "#00ff66", "#ffffff"];
+  const sparkleLayer = document.getElementById("sparkle-layer");
+
+  document.addEventListener("mousemove", (e) => {
+    if (!sparklesOn) return;
+    const now = Date.now();
+    if (now - lastSparkleTime < 55) return;
+    lastSparkleTime = now;
+
+    const el = document.createElement("span");
+    el.className = "cursor-sparkle";
+    el.textContent = SPARKLE_CHARS[Math.floor(Math.random() * SPARKLE_CHARS.length)];
+    el.style.left = e.clientX + "px";
+    el.style.top = e.clientY + "px";
+    el.style.color = SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)];
+    sparkleLayer.appendChild(el);
+    setTimeout(() => el.remove(), 850);
+  });
+
+  document.getElementById("btn-sparkles").addEventListener("click", (e) => {
+    sparklesOn = !sparklesOn;
+    e.currentTarget.textContent = sparklesOn ? "✨ Sparkles: ON" : "✨ Sparkles: OFF";
+  });
+
+  // ===== FEATURED PHOTO CYCLER =====
+  function renderFeatured() {
+    const item = FEATURED_SHOTS[featuredIndex];
+    const photo = ALL_PHOTOS.find((p) => p.id === item.id) || ALL_PHOTOS[0];
+    if (!photo) return;
+    const img = document.getElementById("featured-img");
+    img.src = photo.src;
+    img.alt = "Momma — " + item.caption;
+    document.getElementById("featured-caption").textContent = item.caption;
+  }
+
+  document.getElementById("btn-next-featured").addEventListener("click", () => {
+    featuredIndex = (featuredIndex + 1) % FEATURED_SHOTS.length;
+    renderFeatured();
+  });
+
+  document.getElementById("btn-open-featured").addEventListener("click", () => {
+    const item = FEATURED_SHOTS[featuredIndex];
+    const idx = filteredPhotos.findIndex((p) => p.id === item.id);
+    if (idx !== -1) {
+      openViewer(idx);
+    } else {
+      currentYear = "ALL";
+      renderYearTabs();
+      renderGallery();
+      const allIdx = filteredPhotos.findIndex((p) => p.id === item.id);
+      openViewer(allIdx !== -1 ? allIdx : 0);
+    }
+  });
+
+  // ===== INTERACTIVE PETTING STATION =====
+  const PET_STATUSES = [
+    "Status: *PURRRRRRRRR* Momma approves!! ♥",
+    "Status: Momma rolled over for belly rubs (it might be a trap)!!",
+    "Status: Maximum turkey loafing achieved! 🦃",
+    "Status: Momma gave you a posh slow blink! 😻",
+    "Status: Tuxedo fur shining at 1000% brilliance!",
+    "Status: Posh little shit demands 1 (one) crunchy treat!"
+  ];
+  const PET_BURSTS = ["♥ PURR! ♥", "★ MEOW! ★", "🐾 BOOP! 🐾", "🦃 TURKEY!", "😻 SO POSH!"];
+
+  let petCount = parseInt(localStorage.getItem("momma_eva_pets") || "42", 10);
+  const petCounterEl = document.getElementById("pet-counter");
+  const petStatusEl = document.getElementById("pet-status");
+
+  function updatePetDisplay() {
+    petCounterEl.textContent = String(petCount).padStart(6, "0");
+  }
+  updatePetDisplay();
+
+  function petMommaEva(originEvent) {
+    petCount++;
+    localStorage.setItem("momma_eva_pets", String(petCount));
+    updatePetDisplay();
+    petStatusEl.textContent = PET_STATUSES[petCount % PET_STATUSES.length];
+    playMeowChime();
+
+    // Spawn floating celebratory burst
+    const burst = document.createElement("div");
+    burst.className = "pet-float";
+    burst.textContent = PET_BURSTS[Math.floor(Math.random() * PET_BURSTS.length)];
+    burst.style.color = SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)];
+    const x = originEvent && originEvent.clientX ? originEvent.clientX : window.innerWidth / 2;
+    const y = originEvent && originEvent.clientY ? originEvent.clientY : window.innerHeight / 2;
+    burst.style.left = x + "px";
+    burst.style.top = y + "px";
+    document.body.appendChild(burst);
+    setTimeout(() => burst.remove(), 1100);
+  }
+
+  document.getElementById("btn-pet-eva").addEventListener("click", petMommaEva);
+
+  // ===== GALLERY & YEAR FILTERS =====
+  function getYearCounts() {
+    const map = {};
+    for (const p of ALL_PHOTOS) {
+      map[p.year] = (map[p.year] || 0) + 1;
+    }
+    return Object.entries(map).sort((a, b) => Number(b[0]) - Number(a[0]));
+  }
+
+  function renderYearTabs() {
+    const container = document.getElementById("year-tabs");
+    container.innerHTML = "";
+    const entries = [["ALL", ALL_PHOTOS.length], ...getYearCounts()];
+    for (const [yr, count] of entries) {
+      const btn = document.createElement("button");
+      btn.className = "win95-btn small" + (String(currentYear) === String(yr) ? " active" : "");
+      btn.textContent = `${yr} (${count})`;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(currentYear) === String(yr));
+      btn.addEventListener("click", () => {
+        currentYear = yr;
+        renderYearTabs();
+        renderGallery();
+      });
+      container.appendChild(btn);
+    }
+  }
+
+  function renderGallery() {
+    filteredPhotos = ALL_PHOTOS.filter((p) =>
+      currentYear === "ALL" ? true : String(p.year) === String(currentYear)
+    );
+    if (newestFirst) {
+      filteredPhotos = [...filteredPhotos].reverse();
+    }
+
+    const grid = document.getElementById("photo-grid");
+    grid.innerHTML = "";
+
+    const frag = document.createDocumentFragment();
+    filteredPhotos.forEach((photo, idx) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "photo-card";
+      card.setAttribute("aria-label", `View Momma photo ${photo.id} from ${photo.date}`);
+
+      const wrap = document.createElement("div");
+      wrap.className = "photo-thumb-wrap";
+
+      const img = document.createElement("img");
+      img.src = photo.thumb;
+      img.alt = `Momma — ${photo.date}`;
+      img.loading = "lazy";
+      wrap.appendChild(img);
+
+      const meta = document.createElement("div");
+      meta.className = "photo-meta";
+      const fileSpan = document.createElement("span");
+      fileSpan.className = "photo-file";
+      fileSpan.textContent = `MOMMA_${String(photo.id).padStart(3, "0")}.JPG`;
+      const dateSpan = document.createElement("span");
+      dateSpan.className = "photo-date";
+      dateSpan.textContent = photo.date;
+
+      meta.appendChild(fileSpan);
+      meta.appendChild(dateSpan);
+
+      card.appendChild(wrap);
+      card.appendChild(meta);
+      card.addEventListener("click", () => openViewer(idx));
+      frag.appendChild(card);
+    });
+
+    grid.appendChild(frag);
+    document.getElementById("gallery-count").textContent =
+      `Showing ${filteredPhotos.length} of ${ALL_PHOTOS.length} JPGs`;
+    document.getElementById("gallery-status-left").textContent =
+      `${filteredPhotos.length} object(s)`;
+  }
+
+  document.getElementById("btn-sort-order").addEventListener("click", (e) => {
+    newestFirst = !newestFirst;
+    e.currentTarget.textContent = newestFirst ? "⬇️ Newest First" : "⬆️ Oldest First";
+    renderGallery();
+  });
+
+  function openRandomEva() {
+    if (!filteredPhotos.length) return;
+    const randIdx = Math.floor(Math.random() * filteredPhotos.length);
+    openViewer(randIdx);
+  }
+
+  document.getElementById("btn-random-eva").addEventListener("click", openRandomEva);
+
+  // ===== WINDOWS 95 PHOTO VIEWER MODAL =====
+  const viewerModal = document.getElementById("viewer-modal");
+  const viewerImg = document.getElementById("viewer-img");
+  const viewerTitle = document.getElementById("viewer-title");
+  const viewerDate = document.getElementById("viewer-date");
+  const viewerFilename = document.getElementById("viewer-filename");
+  const viewerCounter = document.getElementById("viewer-counter");
+  const viewerDownload = document.getElementById("viewer-download");
+  const viewerSlideshowBtn = document.getElementById("viewer-slideshow");
+
+  function updateViewer() {
+    const photo = filteredPhotos[viewerIndex];
+    if (!photo) return;
+    const fname = `MOMMA_${String(photo.id).padStart(3, "0")}.JPG`;
+    viewerImg.src = photo.src;
+    viewerImg.alt = `Momma on ${photo.date}`;
+    viewerTitle.textContent = `MOMMA_VIEWER.EXE — ${fname}`;
+    viewerDate.textContent = `Date: ${photo.date}`;
+    viewerFilename.textContent = fname;
+    viewerCounter.textContent = `${viewerIndex + 1} / ${filteredPhotos.length}`;
+    viewerDownload.href = photo.src;
+    viewerDownload.download = fname;
+  }
+
+  function openViewer(idx) {
+    viewerIndex = idx;
+    updateViewer();
+    viewerModal.classList.remove("hidden");
+  }
+
+  function closeViewer() {
+    stopSlideshow();
+    viewerModal.classList.add("hidden");
+  }
+
+  function stepViewer(delta) {
+    if (!filteredPhotos.length) return;
+    viewerIndex = (viewerIndex + delta + filteredPhotos.length) % filteredPhotos.length;
+    updateViewer();
+  }
+
+  function stopSlideshow() {
+    if (slideshowTimer) {
+      clearInterval(slideshowTimer);
+      slideshowTimer = null;
+    }
+    viewerSlideshowBtn.textContent = "▶️ Auto-Play";
+  }
+
+  function toggleSlideshow() {
+    if (slideshowTimer) {
+      stopSlideshow();
+    } else {
+      viewerSlideshowBtn.textContent = "⏸️ Pause";
+      slideshowTimer = setInterval(() => stepViewer(1), 2400);
+    }
+  }
+
+  document.getElementById("viewer-close").addEventListener("click", closeViewer);
+  document.getElementById("viewer-prev").addEventListener("click", () => stepViewer(-1));
+  document.getElementById("viewer-next").addEventListener("click", () => stepViewer(1));
+  viewerSlideshowBtn.addEventListener("click", toggleSlideshow);
+
+  document.getElementById("btn-slideshow").addEventListener("click", () => {
+    openViewer(0);
+    if (!slideshowTimer) toggleSlideshow();
+  });
+
+  viewerModal.addEventListener("click", (e) => {
+    if (e.target === viewerModal) closeViewer();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!viewerModal.classList.contains("hidden")) {
+      if (e.key === "Escape") closeViewer();
+      if (e.key === "ArrowLeft") stepViewer(-1);
+      if (e.key === "ArrowRight") stepViewer(1);
+    }
+    if (!alertModal.classList.contains("hidden") && e.key === "Escape") {
+      alertModal.classList.add("hidden");
+    }
+  });
+
+  // ===== 90s GUESTBOOK =====
+  const DEFAULT_ENTRIES = [
+    {
+      name: "~*CatLover99*~",
+      mood: "😻",
+      date: "Dec 22, 1998",
+      message: "OMG!! Momma is the POSHEST little tuxedo on the entire World Wide Web!! A+++ homepage, signing from AOL 4.0!"
+    },
+    {
+      name: "xX_TunaKing_Xx",
+      mood: "🦃",
+      date: "Nov 14, 1998",
+      message: "10/10 turkey loaf form!! Those white mittens are totally radical. Added your page to my Netscape bookmarks!"
+    },
+    {
+      name: "PumpkinPatchKitty",
+      mood: "🎃",
+      date: "Oct 31, 1998",
+      message: "Best porch pumpkin guardian everz!! Give Momma extra chin scratches for me!!"
+    }
+  ];
+
+  function loadGuestbook() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("momma_eva_guestbook") || "[]");
+      return [...saved, ...DEFAULT_ENTRIES];
+    } catch {
+      return DEFAULT_ENTRIES;
+    }
+  }
+
+  function renderGuestbook() {
+    const list = document.getElementById("guestbook-entries");
+    list.innerHTML = "";
+    const entries = loadGuestbook();
+    for (const entry of entries) {
+      const div = document.createElement("div");
+      div.className = "gb-entry";
+
+      const head = document.createElement("div");
+      head.className = "gb-entry-head";
+
+      const author = document.createElement("span");
+      author.className = "gb-author";
+      author.textContent = `${entry.mood} ${entry.name}`;
+
+      const date = document.createElement("span");
+      date.className = "gb-date";
+      date.textContent = entry.date;
+
+      head.appendChild(author);
+      head.appendChild(date);
+
+      const msg = document.createElement("div");
+      msg.className = "gb-msg";
+      msg.textContent = entry.message;
+
+      div.appendChild(head);
+      div.appendChild(msg);
+      list.appendChild(div);
+    }
+  }
+
+  document.getElementById("guestbook-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nameInput = document.getElementById("gb-name");
+    const moodInput = document.getElementById("gb-mood");
+    const msgInput = document.getElementById("gb-message");
+    const name = nameInput.value.trim();
+    const message = msgInput.value.trim();
+    if (!name || !message) return;
+
+    const now = new Date();
+    const dateStr = now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    let saved = [];
+    try {
+      saved = JSON.parse(localStorage.getItem("momma_eva_guestbook") || "[]");
+    } catch {
+      saved = [];
+    }
+    saved.unshift({ name, mood: moodInput.value, date: dateStr, message });
+    localStorage.setItem("momma_eva_guestbook", JSON.stringify(saved.slice(0, 30)));
+
+    nameInput.value = "";
+    msgInput.value = "";
+    playMeowChime();
+    renderGuestbook();
+  });
+
+  // ===== HIT COUNTER =====
+  function initHitCounter() {
+    let hits = parseInt(localStorage.getItem("momma_eva_hits") || "1997", 10) + 1;
+    localStorage.setItem("momma_eva_hits", String(hits));
+    const digits = String(hits).padStart(6, "0").split("");
+    const el = document.getElementById("hit-counter");
+    el.innerHTML = digits.map((d) => `<span>${d}</span>`).join("");
+  }
+
+  // ===== FUNNY WIN95 SYSTEM ALERT =====
+  const alertModal = document.getElementById("alert-modal");
+  const alertMsg = document.getElementById("alert-msg");
+  const ALERTS = [
+    "<strong>ERROR 0x0000CUTE:</strong> Momma's posh turkey levels have exceeded the maximum allowed on the World Wide Web! Proceed with extreme awe?",
+    "<strong>SYSTEM NOTICE:</strong> Your 56k modem is purring! Momma has been detected napping poshly in a sunbeam.",
+    "<strong>WEBRING ALERT:</strong> Why leave Momma's page when she is already the #1 tuxedo cat in cyberspace?!"
+  ];
+  let alertIdx = 0;
+
+  function showAlert(customHtml) {
+    alertMsg.innerHTML = customHtml || ALERTS[alertIdx % ALERTS.length];
+    alertIdx++;
+    alertModal.classList.remove("hidden");
+  }
+
+  document.getElementById("btn-alert").addEventListener("click", () => showAlert());
+  document.getElementById("alert-close-x").addEventListener("click", () => alertModal.classList.add("hidden"));
+  document.getElementById("alert-ok").addEventListener("click", () => alertModal.classList.add("hidden"));
+  document.getElementById("alert-pet").addEventListener("click", (e) => {
+    alertModal.classList.add("hidden");
+    petMommaEva(e);
+  });
+  alertModal.addEventListener("click", (e) => {
+    if (e.target === alertModal) alertModal.classList.add("hidden");
+  });
+
+  // WebRing buttons
+  document.querySelectorAll(".webring-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const dir = btn.dataset.dir;
+      if (dir === "random") {
+        openRandomEva();
+      } else {
+        showAlert("<strong>TUXEDO WEBRING:</strong> Nice try! All roads on the Information Superhighway lead right back to <strong>Momma</strong>! 😻");
+      }
+    });
+  });
+
+  // ===== WINDOWS 95 START MENU & TRAY CLOCK =====
+  const startBtn = document.getElementById("btn-start");
+  const startMenu = document.getElementById("start-menu");
+
+  startBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    startMenu.classList.toggle("hidden");
+    startBtn.classList.toggle("active");
+  });
+
+  document.addEventListener("click", () => {
+    startMenu.classList.add("hidden");
+    startBtn.classList.remove("active");
+  });
+
+  document.getElementById("btn-theme").addEventListener("click", cycleTheme);
+  document.getElementById("btn-midi").addEventListener("click", toggleMidi);
+  document.getElementById("sm-random").addEventListener("click", openRandomEva);
+  document.getElementById("sm-theme").addEventListener("click", cycleTheme);
+  document.getElementById("sm-midi").addEventListener("click", toggleMidi);
+  document.getElementById("sm-alert").addEventListener("click", () => showAlert());
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById("tray-clock").textContent = now.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit"
+    });
+  }
+  updateClock();
+  setInterval(updateClock, 15000);
+
+  // ===== 90s WINAMP LYRIC MIXTAPE =====
+  const MIXTAPE_TRACKS = [
+    {
+      num: "01",
+      title: "Mommatage",
+      parody: 'Beastie Boys — "Sabotage"',
+      searchQuery: "Beastie Boys Sabotage instrumental",
+      lyrics: `I can't stand it, momma you planned it
+I'm gonna set it straight, this Crunchygate
+I can't feeding you when you're near
+'Cause your foodie bowl ain't so crystal clear
+So while you sit back and meow why
+I got Dori slinking by your side
+Oh my God, it's a purr-age
+I'm tellin' y'all, it's a Mommatage
+
+So, so, so, so listen up 'cause Dori’s now meppin’
+Momma will shut it down with her murder mitten
+Then poof, they're out and they're gone
+Then they meow, at 3am on and on
+'Cause when you see two starved kitties
+You can bet, they already had snackies
+You're scheming on a thing that's a purrage
+I'm trying to tell you now, it's mommatage!`
+    },
+    {
+      num: "02",
+      title: "Momma Eva Dance",
+      parody: 'Digital Underground — "The Humpty Dance"',
+      searchQuery: "Digital Underground The Humpty Dance instrumental",
+      lyrics: `All right!
+Stop Dori meepin'
+My headies now boilin’
+Lounge on the porch like I’m used to.
+I look cutie,
+but yo I'm makin' snackies, see
+so yo bowl, I hope you're ready for me.
+Now stretch around
+I'm the Momma in Lothian
+and my snax laid down by mom and dad.
+I blast sneeze snots all over ya shelf
+so just let me introduce myself
+My name is Momma, pronounced with a Eva.
+Yo snackies, oh how I like to eat thee.
+And all the kitties in Lothian—I’m the cutest tuxie.
+I'm curl’n like a ball, y'all,
+and just like Humpty Dumpty
+you're gonna fall when you see my soft belly.
+I like to meow,
+I like my snax chunky,
+I wear a tie. I like my pets softly.
+I'm super cute, straight crunchy snack
+but sometimes I get ridiculous
+I'll eat up all your turkey and cheesey bits
+hey yo trash panda, wanna see my muder mitts?
+Yeah, I called ya trash.
+Look at me, I'm posh
+It never stopped me from eatin' snackies
+I'm a tuxie
+I like the snax from a spoon
+I once poofed into a Burger King bathroom
+I'm sassy.
+Allow me to amaze thee.
+They say I'm a cutie but it just don't faze me.
+I'm still zoomin’ not wearing' pants
+and I even got my own dance
+
+[Chorus:]
+The Sassy Dance is your chance to do the sass
+Do the Sassy sass, come on and do the Sassy Sass
+Do the Sassy sass, just watch me do the Sassy Sass
+Do ya know what I'm doin', doin' the Sassy Sass
+Do the Sassy Sass, do the Sassy sass`
+    },
+    {
+      num: "03",
+      title: "Stairway to Crunchies",
+      parody: 'Led Zeppelin — "Stairway to Heaven"',
+      searchQuery: "Led Zeppelin Stairway to Heaven instrumental",
+      lyrics: `There’s a kitty who thinks all the Snax are for her
+And she’s pew-pewing for more crunchies
+
+When she chomps she know, if the snax bag is closed
+With a meow she can get what she came for
+
+Ooh, ooh, and she's pew-pewing mom to make it rain
+
+There’s a baby plate of food, but she wants to be sure
+‘Cause you know sometimes it isn’t filet mignon
+
+On the counter in the kitchen, there’s a posh little shit
+Sometimes it’s fun to godzilla things to the floor
+
+Ooh, it makes Momma meow meow
+Oo, it makes Dori meep meep
+
+There’s a feeling when she gets when she eats snax
+And she’s crying when snax are all gone
+
+In her thoughts, she sees rings of fishy snax dancing
+And the voices of the crunchies saying eat me kitty
+
+Ooh, it makes Momma meow meow
+Oo, it makes Dori meep meep`
+    },
+    {
+      num: "04",
+      title: "Momma",
+      parody: 'Danzig — "Mother"',
+      searchQuery: "Danzig Mother instrumental",
+      lyrics: `Momma
+Tell your babies not to eat my Snax
+Tell your babies not to stare at my butthole
+What it means
+What it says
+Momma
+
+Momma
+Can you make cruchies rain?
+Can you make Oli drool on my food?
+Oh Momma
+
+Daddy
+Gonna give you your flower crunchy
+Gonna give you some pate
+Oh daddy
+
+Not about to see your butthole
+But if you wanna find hell with me
+I can show you what it's like
+'Til you're staring
+Not about to see your butthole
+And if you wanna find hell with me
+I can show you what it's
+Momma`
+    },
+    {
+      num: "05",
+      title: "Enter Mommaland",
+      parody: 'Metallica — "Enter Sandman"',
+      searchQuery: "Metallica Enter Sandman instrumental",
+      lyrics: `Say your prayers, little meow
+Don't forget, my momma
+To include everyone
+I tuck you in, wiggle-in
+Keep your feeties pinned
+So mom won’t float away
+Sleep with one paw nudgie
+Kneads those biscuits on me
+Spicy bite
+Saucy sprite
+Take my paw
+We're off to meowy-meow land
+
+Something's wrong, bowl is bright
+Where’s dinner tonight?
+My mom is Snow White
+Dreams of treats, dreams of crunchies
+Dreams of always full bellies,
+And of midnight snacks, yeah
+Sleep with one paw nudgie
+Kneads those biscuits on me
+Spicy bite
+Saucy sprite
+Take my paw
+We're off to meowy-meow land`
+    },
+    {
+      num: "06",
+      title: "Momma Eva Gonna Knock You Out",
+      parody: 'LL Cool J — "Mama Said Knock You Out"',
+      searchQuery: "LL Cool J Mama Said Knock You Out instrumental",
+      lyrics: `Don't call it a comeback, I been meowing for years
+I'm pawin' my peers, puttin' saucers in fear
+Makin' crunchies rain down like a monsoon
+Listen to the sass go boom
+Explosions, super zoomin'
+Over the competition, I'm meowin'
+Wrecking pork chop, when it drop
+The sass that'll make you call the cops
+Don't you dare tickle
+You better zoom, space pickle
+Murder mittens sliced and diced
+Space pickle payin' the price
+
+I'm gonna knock you out (Huuh)
+Mama said knock you out (Huuh)
+I'm gonna knock you out (Huuh)
+Mama said knock you out (Huuh)
+I'm gonna knock you out (Huuh)
+Mama said knock you out (Huuh)
+I'm gonna knock you out (Huuh)
+Mama said knock you out (Huuh)`
+    }
+  ];
+
+  let currentTrackIdx = 0;
+
+  function renderMixtape() {
+    const playlistEl = document.getElementById("mixtape-playlist");
+    playlistEl.innerHTML = "";
+    MIXTAPE_TRACKS.forEach((t, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "track-btn" + (idx === currentTrackIdx ? " active" : "");
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", idx === currentTrackIdx);
+      btn.innerHTML = `<span>${t.num}. ${t.title}</span><small>${t.parody}</small>`;
+      btn.addEventListener("click", () => {
+        currentTrackIdx = idx;
+        renderMixtape();
+      });
+      playlistEl.appendChild(btn);
+    });
+
+    const cur = MIXTAPE_TRACKS[currentTrackIdx];
+    document.getElementById("wa-title").textContent = `${cur.num}. ${cur.title}`;
+    document.getElementById("wa-sub").textContent = `Parody of ${cur.parody}`;
+    document.getElementById("wa-listen").href =
+      `https://www.youtube.com/results?search_query=${encodeURIComponent(cur.searchQuery)}`;
+    document.getElementById("lyrics-heading").textContent = `${cur.num}. ${cur.title}`;
+    document.getElementById("lyrics-parody").textContent = `Parody of ${cur.parody}`;
+    document.getElementById("lyrics-sheet").textContent = cur.lyrics;
+    document.getElementById("mixtape-status").textContent = `Track ${currentTrackIdx + 1} of ${MIXTAPE_TRACKS.length} — ${cur.title}`;
+  }
+
+  document.getElementById("wa-prev").addEventListener("click", () => {
+    currentTrackIdx = (currentTrackIdx - 1 + MIXTAPE_TRACKS.length) % MIXTAPE_TRACKS.length;
+    renderMixtape();
+  });
+
+  document.getElementById("wa-next").addEventListener("click", () => {
+    currentTrackIdx = (currentTrackIdx + 1) % MIXTAPE_TRACKS.length;
+    renderMixtape();
+  });
+
+  document.getElementById("btn-copy-lyrics").addEventListener("click", async (e) => {
+    const cur = MIXTAPE_TRACKS[currentTrackIdx];
+    const btn = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(`${cur.title} (Parody of ${cur.parody})\n\n${cur.lyrics}`);
+      btn.textContent = "✅ Copied!";
+      setTimeout(() => (btn.textContent = "📋 Copy Lyrics"), 1500);
+    } catch {
+      btn.textContent = "📋 Select & Copy";
+      setTimeout(() => (btn.textContent = "📋 Copy Lyrics"), 1500);
+    }
+  });
+
+  // ===== INIT =====
+  renderFeatured();
+  renderMixtape();
+  renderYearTabs();
+  renderGallery();
+  renderGuestbook();
+  initHitCounter();
+})();
