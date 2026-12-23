@@ -7,7 +7,7 @@
 
   // Featured curated shots of Momma
   const FEATURED_SHOTS = [
-    { id: 76, caption: '"Posh Tuxedo Couch Lounging" — Jun 17, 2026' },
+    { id: 76, caption: '"Posh Tuxedo Couch Potatoing" — Jun 17, 2026' },
     { id: 29, caption: '"Sunbeam Deck Turkey" — May 28, 2024' },
     { id: 14, caption: '"Majestic Rug Belly-Flop" — May 20, 2021' },
     { id: 86, caption: '"Official Porch Pumpkin Guardian" — Nov 23, 2026' },
