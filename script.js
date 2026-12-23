@@ -549,6 +549,75 @@
   updateClock();
   setInterval(updateClock, 15000);
 
+  // ===== 8-BIT NES CHIPTUNE SYNTH HELPERS =====
+  let noiseBuffer = null;
+  function getNoiseBuffer(ctx) {
+    if (noiseBuffer) return noiseBuffer;
+    const len = ctx.sampleRate * 0.25;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    noiseBuffer = buf;
+    return buf;
+  }
+
+  function playKick(ctx) {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.11);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.14);
+  }
+
+  function playSnare(ctx) {
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 1100;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.13);
+  }
+
+  function playHat(ctx) {
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 6000;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.035, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.045);
+  }
+
+  // Note name -> Hz lookup
+  const NOTE_HZ = {
+    D2: 73.42, E2: 82.41, F2: 87.31, Fs2: 92.50, G2: 98.00, Gs2: 103.83, A2: 110.00, Bb2: 116.54, B2: 123.47,
+    C3: 130.81, Cs3: 138.59, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.00, G3: 196.00, Gs3: 207.65, A3: 220.00, Bb3: 233.08, B3: 246.94,
+    C4: 261.63, Cs4: 277.18, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, Gs4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
+    C5: 523.25, Cs5: 554.37, D5: 587.33, Eb5: 622.25, E5: 659.25, Fs5: 739.99, G5: 783.99, A5: 880.00
+  };
+
   // ===== 90s WINAMP LYRIC MIXTAPE =====
   const MIXTAPE_TRACKS = [
     {
@@ -556,6 +625,28 @@
       title: "Mommatage",
       parody: 'Beastie Boys — "Sabotage"',
       searchQuery: "Beastie Boys Sabotage instrumental",
+      // 168 BPM eighth-note grid: driving F#m Sabotage bass + siren/stab lead + punk drums
+      stepMs: 178,
+      leadWave: "sawtooth",
+      bassWave: "sawtooth",
+      lead: [
+        "Fs4", 0, "Fs4", 0, "A4", "B4", "Fs4", 0,
+        "E4", 0, "Fs4", 0, "Cs5", "B4", "A4", 0,
+        "Fs4", "Fs4", "Fs4", 0, "A4", "B4", "Cs5", 0,
+        "B4", "A4", "Fs4", 0, "E4", "Fs4", 0, 0
+      ],
+      bass: [
+        "Fs2", "Fs2", "Fs2", "Fs2", "A2", "B2", "Fs2", "Fs2",
+        "Fs2", "Fs2", "Fs2", "Fs2", "Cs3", "B2", "A2", "E2",
+        "Fs2", "Fs2", "Fs2", "Fs2", "A2", "B2", "Fs2", "Fs2",
+        "B2", "A2", "Fs2", "Fs2", "E2", "Fs2", "Fs2", "E2"
+      ],
+      drums: [
+        "K", "H", "S", "H", "K", "K", "S", "H",
+        "K", "H", "S", "H", "K", "H", "S", "S",
+        "K", "H", "S", "H", "K", "K", "S", "H",
+        "K", "S", "K", "S", "K", "H", "S", "S"
+      ],
       lyrics: `I can't stand it, momma you planned it
 I'm gonna set it straight, this Crunchygate
 I can't feeding you when you're near
@@ -579,6 +670,28 @@ I'm trying to tell you now, it's mommatage!`
       title: "Momma Eva Dance",
       parody: 'Digital Underground — "The Humpty Dance"',
       searchQuery: "Digital Underground The Humpty Dance instrumental",
+      // ~104 BPM 16th-note funk groove + "The Humpty Dance is your chance to do the hump" chorus hook
+      stepMs: 145,
+      leadWave: "square",
+      bassWave: "triangle",
+      lead: [
+        "A4", 0, "C5", 0, "D5", 0, "E5", 0, "D5", "C5", "A4", 0, "G4", 0, "A4", 0,
+        "A4", 0, "C5", 0, "D5", 0, "C5", 0, "A4", 0, "G4", 0, "A4", 0, 0, 0,
+        "E5", 0, "E5", "D5", "C5", 0, "A4", 0, "C5", "D5", "E5", 0, "D5", 0, "C5", 0,
+        "A4", "C5", "D5", 0, "C5", 0, "A4", 0, "G4", 0, "A4", 0, 0, 0, 0, 0
+      ],
+      bass: [
+        "A2", 0, 0, "A2", 0, 0, "C3", 0, "D3", 0, "E3", 0, "G3", 0, "E3", 0,
+        "A2", 0, 0, "A2", 0, "G2", "A2", 0, "C3", 0, "D3", 0, "C3", 0, "G2", 0,
+        "A2", 0, 0, "A2", 0, 0, "C3", 0, "D3", 0, "E3", 0, "G3", 0, "E3", 0,
+        "A2", 0, 0, "A2", 0, "G2", "A2", 0, "E3", 0, "D3", 0, "C3", 0, "G2", 0
+      ],
+      drums: [
+        "K", 0, "H", 0, "S", 0, "H", "K", 0, "K", "H", 0, "S", 0, "H", 0,
+        "K", 0, "H", 0, "S", 0, "H", "K", 0, 0, "K", 0, "S", 0, "H", "H",
+        "K", 0, "H", 0, "S", 0, "H", "K", 0, "K", "H", 0, "S", 0, "H", 0,
+        "K", 0, "H", 0, "S", 0, "H", "K", 0, "K", "H", 0, "S", "H", "S", 0
+      ],
       lyrics: `All right!
 Stop Dori meepin'
 My headies now boilin’
@@ -628,6 +741,28 @@ Do the Sassy Sass, do the Sassy sass`
       title: "Stairway to Crunchies",
       parody: 'Led Zeppelin — "Stairway to Heaven"',
       searchQuery: "Led Zeppelin Stairway to Heaven instrumental",
+      // Iconic Am -> E+/G# -> C/G -> D/F# -> Fmaj7 -> G -> Am arpeggio!
+      stepMs: 280,
+      leadWave: "triangle",
+      bassWave: "triangle",
+      lead: [
+        "A3", "C4", "E4", "A4", "B4", "E4", "C4", "B4",
+        "C5", "E4", "C4", "C5", "Fs4", "D4", "A3", "Fs4",
+        "E4", "C4", "A3", "C4", "E4", "C4", "A3", 0,
+        "G3", "B3", "D4", "A3", "C4", "E4", "A4", 0
+      ],
+      bass: [
+        "A2", 0, 0, 0, "Gs2", 0, 0, 0,
+        "G2", 0, 0, 0, "Fs2", 0, 0, 0,
+        "F2", 0, 0, 0, "F2", 0, 0, 0,
+        "G2", 0, 0, "A2", 0, 0, 0, 0
+      ],
+      drums: [
+        0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0
+      ],
       lyrics: `There’s a kitty who thinks all the Snax are for her
 And she’s pew-pewing for more crunchies
 
@@ -659,6 +794,28 @@ Oo, it makes Dori meep meep`
       title: "Momma",
       parody: 'Danzig — "Mother"',
       searchQuery: "Danzig Mother instrumental",
+      // Iconic B minor Mother chorus riff (Bm -> G -> A -> Bm) + "Momma! Tell your babies..." melody
+      stepMs: 245,
+      leadWave: "square",
+      bassWave: "sawtooth",
+      lead: [
+        "Fs4", "D4", 0, 0, 0, 0, 0, 0,
+        "B4", "A4", "Fs4", "E4", "D4", "E4", "Fs4", 0,
+        "Fs4", "D4", 0, 0, 0, 0, 0, 0,
+        "B4", "A4", "Fs4", "E4", "D4", "B3", 0, 0
+      ],
+      bass: [
+        "B2", 0, "B2", "B2", "G2", 0, "A2", 0,
+        "B2", 0, "B2", "B2", "G2", 0, "A2", 0,
+        "B2", 0, "B2", "B2", "G2", 0, "A2", 0,
+        "B2", 0, "B2", "B2", "G2", "A2", "B2", 0
+      ],
+      drums: [
+        "K", "H", "S", "H", "K", "H", "S", "H",
+        "K", "H", "S", "H", "K", "K", "S", "H",
+        "K", "H", "S", "H", "K", "H", "S", "H",
+        "K", "H", "S", "H", "K", "S", "K", "S"
+      ],
       lyrics: `Momma
 Tell your babies not to eat my Snax
 Tell your babies not to stare at my butthole
@@ -690,6 +847,28 @@ Momma`
       title: "Enter Mommaland",
       parody: 'Metallica — "Enter Sandman"',
       searchQuery: "Metallica Enter Sandman instrumental",
+      // Unmistakable Enter Sandman riff (E -> E3 -> G3 -> Bb2 -> A2) + chorus ("Exit light! Enter night!")
+      stepMs: 225,
+      leadWave: "sawtooth",
+      bassWave: "sawtooth",
+      lead: [
+        "E3", 0, "E4", "G4", "Bb3", "A3", 0, "E3",
+        "E3", 0, "E4", "G4", "Bb3", "A3", 0, 0,
+        "Fs4", "G4", "E4", 0, "Fs4", "G4", "E4", 0,
+        "Fs4", "G4", "B4", "A4", "G4", "Fs4", "E4", 0
+      ],
+      bass: [
+        "E2", 0, "E2", "G2", "Bb2", "A2", "E2", "E2",
+        "E2", 0, "E2", "G2", "Bb2", "A2", "E2", 0,
+        "Fs2", "G2", "E2", "E2", "Fs2", "G2", "E2", "E2",
+        "Fs2", "G2", "B2", "A2", "G2", "Fs2", "E2", "E2"
+      ],
+      drums: [
+        "K", "H", "S", "H", "K", "H", "S", "H",
+        "K", "H", "S", "H", "K", "K", "S", "H",
+        "K", "H", "S", "H", "K", "H", "S", "H",
+        "K", "H", "S", "H", "K", "K", "S", "S"
+      ],
       lyrics: `Say your prayers, little meow
 Don't forget, my momma
 To include everyone
@@ -721,6 +900,22 @@ We're off to meowy-meow land`
       title: "Momma Eva Gonna Knock You Out",
       parody: 'LL Cool J — "Mama Said Knock You Out"',
       searchQuery: "LL Cool J Mama Said Knock You Out instrumental",
+      // 102 BPM heavy boom-bap break + "I'm gonna knock you out! Mama said knock you out!" chorus hook
+      stepMs: 147,
+      leadWave: "square",
+      bassWave: "triangle",
+      lead: [
+        "E4", 0, "E4", "G4", "A4", 0, "G4", 0, "E4", 0, 0, 0, "B4", 0, 0, 0,
+        "A4", 0, "G4", "E4", "D4", 0, "E4", 0, "E4", 0, 0, 0, "B4", 0, 0, 0
+      ],
+      bass: [
+        "E2", 0, 0, "E2", 0, 0, "G2", 0, "A2", 0, "B2", 0, "A2", 0, "G2", 0,
+        "E2", 0, 0, "E2", 0, "D2", "E2", 0, "G2", 0, "A2", 0, "G2", 0, "E2", 0
+      ],
+      drums: [
+        "K", 0, "H", 0, "S", 0, "H", "K", "K", 0, "H", 0, "S", 0, "H", 0,
+        "K", 0, "H", 0, "S", 0, "H", "K", 0, "K", "H", 0, "S", 0, "S", 0
+      ],
       lyrics: `Don't call it a comeback, I been meowing for years
 I'm pawin' my peers, puttin' saucers in fear
 Makin' crunchies rain down like a monsoon
@@ -746,6 +941,53 @@ Mama said knock you out (Huuh)`
   ];
 
   let currentTrackIdx = 0;
+  let mixtapeTimer = null;
+  let mixtapeStep = 0;
+
+  function stopMixtapeLoop() {
+    if (mixtapeTimer) {
+      clearInterval(mixtapeTimer);
+      mixtapeTimer = null;
+    }
+    document.getElementById("winamp-eq").classList.remove("playing");
+    document.getElementById("wa-play").textContent = "▶ 8-Bit Loop";
+    if (!midiPlaying) document.getElementById("tray-sound").textContent = "🔇";
+  }
+
+  function startMixtapeLoop() {
+    stopMixtapeLoop();
+    if (midiPlaying) toggleMidi();
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const track = MIXTAPE_TRACKS[currentTrackIdx];
+    mixtapeStep = 0;
+    document.getElementById("winamp-eq").classList.add("playing");
+    document.getElementById("wa-play").textContent = "⏹ Stop";
+    document.getElementById("tray-sound").textContent = "🔊";
+
+    const tick = () => {
+      const i = mixtapeStep % track.lead.length;
+      const leadNote = track.lead[i];
+      const bassNote = track.bass[i];
+      const drumHit = track.drums[i];
+      const dur = (track.stepMs / 1000) * 0.92;
+
+      if (leadNote && NOTE_HZ[leadNote]) {
+        playNote(NOTE_HZ[leadNote], dur, track.leadWave, 0.055, 0);
+      }
+      if (bassNote && NOTE_HZ[bassNote]) {
+        playNote(NOTE_HZ[bassNote], dur * 1.15, track.bassWave, 0.075, 0);
+      }
+      if (drumHit === "K") playKick(ctx);
+      else if (drumHit === "S") playSnare(ctx);
+      else if (drumHit === "H") playHat(ctx);
+
+      mixtapeStep++;
+    };
+
+    tick();
+    mixtapeTimer = setInterval(tick, track.stepMs);
+  }
 
   function renderMixtape() {
     const playlistEl = document.getElementById("mixtape-playlist");
@@ -758,8 +1000,10 @@ Mama said knock you out (Huuh)`
       btn.setAttribute("aria-selected", idx === currentTrackIdx);
       btn.innerHTML = `<span>${t.num}. ${t.title}</span><small>${t.parody}</small>`;
       btn.addEventListener("click", () => {
+        const wasPlaying = Boolean(mixtapeTimer);
         currentTrackIdx = idx;
         renderMixtape();
+        if (wasPlaying) startMixtapeLoop();
       });
       playlistEl.appendChild(btn);
     });
@@ -775,14 +1019,23 @@ Mama said knock you out (Huuh)`
     document.getElementById("mixtape-status").textContent = `Track ${currentTrackIdx + 1} of ${MIXTAPE_TRACKS.length} — ${cur.title}`;
   }
 
+  document.getElementById("wa-play").addEventListener("click", () => {
+    if (mixtapeTimer) stopMixtapeLoop();
+    else startMixtapeLoop();
+  });
+
   document.getElementById("wa-prev").addEventListener("click", () => {
+    const wasPlaying = Boolean(mixtapeTimer);
     currentTrackIdx = (currentTrackIdx - 1 + MIXTAPE_TRACKS.length) % MIXTAPE_TRACKS.length;
     renderMixtape();
+    if (wasPlaying) startMixtapeLoop();
   });
 
   document.getElementById("wa-next").addEventListener("click", () => {
+    const wasPlaying = Boolean(mixtapeTimer);
     currentTrackIdx = (currentTrackIdx + 1) % MIXTAPE_TRACKS.length;
     renderMixtape();
+    if (wasPlaying) startMixtapeLoop();
   });
 
   document.getElementById("btn-copy-lyrics").addEventListener("click", async (e) => {

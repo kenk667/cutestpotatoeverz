@@ -777,10 +777,10 @@ body.theme-geocities {
 
 .winamp-controls {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 
-.winamp-controls #wa-listen {
+.winamp-controls #wa-play {
   flex: 1;
 }
 
