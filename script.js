@@ -950,7 +950,7 @@ Mama said knock you out (Huuh)`
       mixtapeTimer = null;
     }
     document.getElementById("winamp-eq").classList.remove("playing");
-    document.getElementById("wa-play").textContent = "▶ 8-Bit Loop";
+    document.getElementById("wa-play").textContent = "▶ Play 8-Bit Loop";
     if (!midiPlaying) document.getElementById("tray-sound").textContent = "🔇";
   }
 
@@ -1011,8 +1011,6 @@ Mama said knock you out (Huuh)`
     const cur = MIXTAPE_TRACKS[currentTrackIdx];
     document.getElementById("wa-title").textContent = `${cur.num}. ${cur.title}`;
     document.getElementById("wa-sub").textContent = `Parody of ${cur.parody}`;
-    document.getElementById("wa-listen").href =
-      `https://www.youtube.com/results?search_query=${encodeURIComponent(cur.searchQuery)}`;
     document.getElementById("lyrics-heading").textContent = `${cur.num}. ${cur.title}`;
     document.getElementById("lyrics-parody").textContent = `Parody of ${cur.parody}`;
     document.getElementById("lyrics-sheet").textContent = cur.lyrics;
