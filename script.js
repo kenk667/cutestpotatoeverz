@@ -1119,8 +1119,8 @@ I love you, you want my belly so
 Now, I'm gonna claw then go
 
 [Chorus]
-Tainted love, oh, tainted love, oh
-Tainted love, oh, tainted love, oh
+Pewpewed love, oh, Pewpewed love, oh
+Pewpewed love, oh, Pewpewed love, oh
 
 [Outro]
 Pet me, baby, muted meow
