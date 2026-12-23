@@ -1129,17 +1129,21 @@ Super swoft, warm belly`
   function scheduleMidiPass(ctx, track, clip) {
     const startBase = ctx.currentTime + 0.05;
     activeMidiNodes = [];
-    for (const [offset, dur, pitch, vel] of (clip.notes || [])) {
+    for (const note of (clip.notes || [])) {
+      const [offset, dur, pitch, vel, bendTo] = note;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      const isBass = pitch < 55;
+      const isBass = pitch < 58;
       osc.type = isBass ? (track.bassWave || "triangle") : (track.leadWave || "square");
       osc.frequency.setValueAtTime(midiToHz(pitch), startBase + offset);
+      const playDur = Math.max(0.05, Math.min(dur, 2.0));
+      if (bendTo) {
+        osc.frequency.linearRampToValueAtTime(midiToHz(bendTo), startBase + offset + playDur * 0.85);
+      }
 
-      const peak = Math.min(0.13, (isBass ? 0.13 : 0.06) * (0.5 + vel));
-      const playDur = Math.max(0.05, Math.min(dur, 1.4));
+      const peak = Math.min(0.14, (isBass ? 0.14 : 0.065) * (0.5 + vel));
       gain.gain.setValueAtTime(0.0001, startBase + offset);
-      gain.gain.linearRampToValueAtTime(peak, startBase + offset + 0.012);
+      gain.gain.linearRampToValueAtTime(peak, startBase + offset + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, startBase + offset + playDur);
 
       osc.connect(gain);
